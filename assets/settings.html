@@ -380,7 +380,21 @@ let view = { page: "", from: "first", who: "deepseek", side: "work", tab: "gpt",
 let heard = 0, fresh = "", hearing = false;
 const last = { work: "", hear: "" }; // the user's own service each side used while this window was open
 
-const w = (k) => WORDS[state.lang][k] ?? k;
+WORDS.pt = {
+  ...WORDS.en,
+  work: "Modelo de ação", hear: "Modelo de voz", unset: "Não definido", need: "Necessário",
+  plan: "Plano ChatGPT", "about-plan": "Usa seu plano Plus ou Pro sem chave de API.",
+  openai: "API OpenAI", deepseek: "API DeepSeek", custom: "API Personalizada",
+  signedIn: "Conectado", signedOut: "Sair", keySet: "Chave definida",
+  speed: "Velocidade", normal: "Normal", quick: "Rápido", about: "Sobre",
+  pointer: "Velocidade do ponteiro", slow: "Lento", fast: "Rápido",
+  language: "Idioma", prefs: "Instruções personalizadas", reset: "Restaurar",
+  mic: "Microfone", mics: "Padrão do sistema", nomic: "Sem microfone",
+  way: "Modo de fala", key: "Segurar tecla", open: "Fala contínua", hot: "Atalho",
+  effort: "Raciocínio", think: "Raciocínio", none: "Desligado", low: "Baixo", medium: "Médio", high: "Alto", max: "Máximo",
+  advanced: "Avançado", save: "Salvar", edit: "Editar", test: "Testar", use: "Usar", done: "Concluído",
+};
+const w = (k) => (WORDS[state.lang] || WORDS.en)[k] ?? WORDS.en[k] ?? k;
 const name = (who) => NAMES[who] ?? w(who);
 
 // --- the two things there are to choose ---
@@ -468,7 +482,7 @@ function micList() {
 const choice = (r, tiny) => el("div", { class: "row" + (r.why ? " less " + r.why : "") }, el("span", { class: "fill", style: "flex:1" }, w(r.name), r.why ? el("span", { class: "tiny", role: "status" }, w("no-" + r.why)) : tiny && el("span", { class: "tiny" }, tiny)), seg(r));
 // A small i, if there is something to tell about it: that is only seen while the pointer or the focus is there.
 function about(id) {
-  const words = WORDS[state.lang]["about-" + id];
+  const words = (WORDS[state.lang] || WORDS.en)["about-" + id] ?? WORDS.en["about-" + id];
   if (!words) return null;
   const tip = el("span", { class: "tip", role: "tooltip", id: "tip-" + id }, words), see = () => place(tip);
   return [el("button", { class: "mini", id: "about-" + id, "aria-label": w("about"), "aria-describedby": tip.id, onpointerenter: see, onfocus: see }, icon("about")), tip];
