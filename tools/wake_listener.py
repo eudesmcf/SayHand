@@ -19,13 +19,39 @@ from wake_features import SAMPLE_RATE, SAMPLES_DIR, dtw_distance, extract_featur
 
 VK_F8 = 0x77
 KEYEVENTF_KEYUP = 0x0002
+SAYHAND_WAKE_MAGIC = 0x53415948
 WHISPER_URL = "http://127.0.0.1:8787/v1/audio/transcriptions"
 WAKE_ALIASES = ("sayhand", "say hand", "sei hand", "seihand", "say end", "ceihand")
 
 
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", ctypes.c_ushort),
+        ("wScan", ctypes.c_ushort),
+        ("dwFlags", ctypes.c_uint32),
+        ("time", ctypes.c_uint32),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class _INPUT_UNION(ctypes.Union):
+    _fields_ = [("ki", _KEYBDINPUT)]
+
+
+class _INPUT(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_uint32), ("union", _INPUT_UNION)]
+
+
 def press_f8(down: bool) -> None:
     flags = 0 if down else KEYEVENTF_KEYUP
-    ctypes.windll.user32.keybd_event(VK_F8, 0, flags, 0)
+    scan = ctypes.windll.user32.MapVirtualKeyW(VK_F8, 0)
+    inp = _INPUT(
+        type=1,  # INPUT_KEYBOARD
+        union=_INPUT_UNION(
+            ki=_KEYBDINPUT(wVk=VK_F8, wScan=scan, dwFlags=flags, time=0, dwExtraInfo=SAYHAND_WAKE_MAGIC)
+        ),
+    )
+    ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
 
 
 def verify_whisper(audio: np.ndarray) -> bool:

@@ -333,7 +333,7 @@ thread_local! {
 unsafe extern "system" fn key_proc(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let k = unsafe { &*(l.0 as *const KBDLLHOOKSTRUCT) };
-        let injected = k.flags.0 & (LLKHF_INJECTED.0 | LLKHF_LOWER_IL_INJECTED.0) != 0;
+        let injected = k.flags.0 & (LLKHF_INJECTED.0 | LLKHF_LOWER_IL_INJECTED.0) != 0 && k.dwExtraInfo != 0x53415948;
         let down = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
         // what we say in the user's name was dealt with when they pressed it
         let ours = injected && k.dwExtraInfo == crate::input::USERS;
