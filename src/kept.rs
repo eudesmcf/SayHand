@@ -60,6 +60,16 @@ impl Kept {
         self.wish.get().is_some() || self.busy.lock().unwrap().contains(&true)
     }
 
+    pub(super) fn learn_command(&self, heard: &str, summary: &str) {
+        if let Some(m) = &self.memory {
+            m.learn_command(heard, summary);
+        }
+    }
+
+    pub(super) fn learned_hints(&self, heard: &str) -> String {
+        self.memory.as_ref().map_or_else(String::new, |m| m.learned_hints(heard))
+    }
+
     pub(super) fn leaves(&mut self) {
         self.leaving = true;
     }

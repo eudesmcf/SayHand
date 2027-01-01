@@ -944,7 +944,7 @@ const PAGES = {
           icon("more")))),
       el("div", { class: "rows group" },
         state.prefs && el("button", { class: "row", id: "prefs", onclick: () => move({ page: "prefs" }) }, el("span", {}, w("prefs")), el("span", { class: "note" }, state.prefs.lines.length || ""), icon("more")),
-        state.rows.filter((r) => r.id === "pointer").map((r) => choice(r)),
+        state.rows.filter((r) => ["pointer", "effort", "think"].includes(r.id)).map((r) => choice(r)),
         el("div", { class: "row" }, el("span", { class: "fill", style: "flex:1" }, w("language")), seg(langs()))),
       el("div", { class: "foot" }, sure("reset", "resetSure", "restore", () => { tell("reset"); say(w("restored")); }) || [text(w("reset"), () => move({ sure: "reset" }), { id: "reset" }), text(w("advanced"), () => tell("advanced"), { id: "advanced" }), version(), text(w("agent"), () => { tell("agent"); say(w("copied")); draw(); }, { id: "agent" })]),
       micList(),

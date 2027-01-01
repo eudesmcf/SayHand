@@ -93,6 +93,16 @@ impl Agent {
         }
         (task.back, task.waiting) = (vec![], None);
         let ending = if task.finished.is_some() { FINISHED } else if stopped { STOPPED } else { "It was not finished." };
+        if task.finished.is_some() && !task.steps.is_empty() {
+            let summary = task
+                .steps
+                .iter()
+                .filter(|s| !s.mark && !s.label.trim().is_empty())
+                .map(|s| s.label.trim())
+                .collect::<Vec<_>>()
+                .join(" -> ");
+            self.kept.learn_command(&task.heard, &summary);
+        }
         self.put_on_record(&task, (task.heard.len(), task.steps.len()), ending);
         self.kept.known();
         self.past.push_back(Past { at: Instant::now(), task, ending });

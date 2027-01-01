@@ -73,6 +73,19 @@ def _decode_wav_16k(raw: bytes) -> np.ndarray:
     return audio
 
 
+from pathlib import Path
+
+TERMS_FILE = Path.home() / ".sayhand" / "learned_terms.txt"
+DEFAULT_TERMS = "Windows Explorer, explorer, SayHand, Antigravity, VS Code, bloco de notas"
+
+
+def _load_initial_prompt() -> str:
+    if not TERMS_FILE.exists():
+        TERMS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        TERMS_FILE.write_text(DEFAULT_TERMS, encoding="utf-8")
+    return TERMS_FILE.read_text(encoding="utf-8").strip() or DEFAULT_TERMS
+
+
 @app.post("/v1/audio/transcriptions")
 async def transcribe(
     file: UploadFile = File(...),
@@ -86,6 +99,7 @@ async def transcribe(
     segments, _info = _model.transcribe(
         audio,
         language=lang,
+        initial_prompt=_load_initial_prompt(),
         vad_filter=False,
         condition_on_previous_text=False,
         without_timestamps=True,

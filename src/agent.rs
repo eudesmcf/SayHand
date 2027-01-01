@@ -2109,7 +2109,7 @@ impl Agent {
                 let moved = h.known.frame.display != frame.display && !layout.is_empty();
                 self.preferences_news(&h.known.preferences) + &self.news(h) + &if moved { format!("\n{layout}") } else { String::new() } + &self.pages.list(&frame, h.known.page)
             }
-            None => self.preferences_text() + &self.task.prompt(&layout, &self.ink.watch.seen()) + &self.earlier() + &self.records_text() + &self.pages.list(&frame, 0),
+            None => self.preferences_text() + &self.kept.learned_hints(&self.task.heard) + &self.task.prompt(&layout, &self.ink.watch.seen()) + &self.earlier() + &self.records_text() + &self.pages.list(&frame, 0),
         };
         text += &self.marks_text(&frame, size);
         let cross = self.doubtful(&frame).filter(|_| !looks);

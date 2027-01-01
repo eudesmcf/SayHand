@@ -321,6 +321,90 @@ impl Memory {
         CLEARED.lock().unwrap().get(&self.dir).copied().unwrap_or(0)
     }
 
+    /// Learn a successful voice command -> action mapping and append key terms for Whisper.
+    pub fn learn_command(&self, heard: &str, summary: &str) {
+        let phrase = heard.trim();
+        let summary = summary.trim();
+        if phrase.chars().count() < 3 || summary.is_empty() {
+            return;
+        }
+        let norm = phrase.to_lowercase();
+        let path = self.dir.join("learned_commands.json");
+        let mut items: Vec<Value> = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        if let Some(existing) = items.iter_mut().find(|v| v["phrase"].as_str() == Some(&norm)) {
+            let count = existing["count"].as_u64().unwrap_or(1) + 1;
+            existing["count"] = json!(count);
+            existing["summary"] = json!(summary);
+        } else {
+            items.push(json!({"phrase": norm, "summary": summary, "count": 1}));
+        }
+        items.sort_by(|a, b| b["count"].as_u64().cmp(&a["count"].as_u64()));
+        items.truncate(50);
+        let _ = std::fs::create_dir_all(&self.dir);
+        let _ = std::fs::write(&path, serde_json::to_string_pretty(&items).unwrap_or_default());
+
+        // Also update learned_terms.txt for local Whisper initial_prompt
+        let terms_path = self.dir.join("learned_terms.txt");
+        let mut terms: Vec<String> = std::fs::read_to_string(&terms_path)
+            .unwrap_or_else(|_| "Windows Explorer, explorer, SayHand, Antigravity, VS Code, bloco de notas".into())
+            .split(',')
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty())
+            .collect();
+        for word in phrase.split_whitespace().filter(|w| w.chars().count() >= 4) {
+            let clean = word.trim_matches(|c: char| !c.is_alphanumeric()).to_string();
+            if !clean.is_empty() && !terms.iter().any(|t| t.eq_ignore_ascii_case(&clean)) {
+                terms.push(clean);
+            }
+        }
+        if terms.len() > 40 {
+            terms.drain(..terms.len() - 40);
+        }
+        let _ = std::fs::write(&terms_path, terms.join(", "));
+    }
+
+    /// Return matching learned command shortcuts for the current spoken request.
+    pub fn learned_hints(&self, heard: &str) -> String {
+        let path = self.dir.join("learned_commands.json");
+        let Ok(raw) = std::fs::read_to_string(&path) else { return String::new() };
+        let Ok(items) = serde_json::from_str::<Vec<Value>>(&raw) else { return String::new() };
+        let words: BTreeSet<String> = heard
+            .to_lowercase()
+            .split_whitespace()
+            .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_string())
+            .filter(|w| w.chars().count() >= 3)
+            .collect();
+        if words.is_empty() {
+            return String::new();
+        }
+        let mut matches: Vec<(usize, &str, &str)> = items
+            .iter()
+            .filter_map(|v| {
+                let p = v["phrase"].as_str()?;
+                let s = v["summary"].as_str()?;
+                let score = p
+                    .split_whitespace()
+                    .filter(|w| words.contains(&w.trim_matches(|c: char| !c.is_alphanumeric()).to_string()))
+                    .count();
+                (score > 0).then_some((score, p, s))
+            })
+            .collect();
+        matches.sort_by(|a, b| b.0.cmp(&a.0));
+        matches.truncate(3);
+        if matches.is_empty() {
+            return String::new();
+        }
+        let lines = matches
+            .into_iter()
+            .map(|(_, p, s)| format!("- \"{p}\" => {s}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        format!("\nLearned user shortcuts (reuse when applicable):\n{lines}\n")
+    }
+
     // ---- what is still to be written ----
 
     /// Keep it until it is written.
