@@ -24,6 +24,17 @@ WHISPER_URL = "http://127.0.0.1:8787/v1/audio/transcriptions"
 WAKE_ALIASES = ("sayhand", "say hand", "sei hand", "seihand", "say end", "ceihand")
 
 
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", ctypes.c_long),
+        ("dy", ctypes.c_long),
+        ("mouseData", ctypes.c_uint32),
+        ("dwFlags", ctypes.c_uint32),
+        ("time", ctypes.c_uint32),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
 class _KEYBDINPUT(ctypes.Structure):
     _fields_ = [
         ("wVk", ctypes.c_ushort),
@@ -35,7 +46,7 @@ class _KEYBDINPUT(ctypes.Structure):
 
 
 class _INPUT_UNION(ctypes.Union):
-    _fields_ = [("ki", _KEYBDINPUT)]
+    _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT)]
 
 
 class _INPUT(ctypes.Structure):
@@ -51,7 +62,9 @@ def press_f8(down: bool) -> None:
             ki=_KEYBDINPUT(wVk=VK_F8, wScan=scan, dwFlags=flags, time=0, dwExtraInfo=SAYHAND_WAKE_MAGIC)
         ),
     )
-    ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
+    sent = ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
+    if sent != 1:
+        print(f"[wake_listener] SendInput failed (sent={sent}, size={ctypes.sizeof(_INPUT)})", flush=True)
 
 
 def verify_whisper(audio: np.ndarray) -> bool:
