@@ -75,6 +75,8 @@ pub enum Language {
     Auto,
     Zh,
     En,
+    #[serde(alias = "pt-br", alias = "pt_br")]
+    Pt,
 }
 
 impl Language {
@@ -83,6 +85,7 @@ impl Language {
             Self::Auto => "auto",
             Self::Zh => "zh",
             Self::En => "en",
+            Self::Pt => "pt",
         }
     }
 }
@@ -93,22 +96,35 @@ pub enum Lang {
     #[default]
     Zh,
     En,
+    Pt,
 }
 
 impl Lang {
-    /// What Windows shows its own windows in. Whoever does not read Chinese gets English.
+    /// What Windows shows its own windows in. Whoever does not read Chinese or Portuguese gets English.
     fn of_windows() -> Self {
         #[link(name = "kernel32")]
         unsafe extern "system" {
             fn GetUserDefaultUILanguage() -> u16;
         }
         const CHINESE: u16 = 4;
+        const PORTUGUESE: u16 = 0x16;
         // tests must not depend on where they run
-        if cfg!(test) || unsafe { GetUserDefaultUILanguage() } & 0x3FF == CHINESE { Self::Zh } else { Self::En }
+        if cfg!(test) {
+            return Self::Zh;
+        }
+        match unsafe { GetUserDefaultUILanguage() } & 0x3FF {
+            CHINESE => Self::Zh,
+            PORTUGUESE => Self::Pt,
+            _ => Self::En,
+        }
     }
 
     pub fn name(self) -> &'static str {
-        self.pick("zh", "en")
+        match self {
+            Self::Zh => "zh",
+            Self::En => "en",
+            Self::Pt => "pt",
+        }
     }
 
     pub fn pick<T>(self, zh: T, en: T) -> T {
@@ -487,6 +503,7 @@ impl Config {
             Language::Auto => Lang::of_windows(),
             Language::Zh => Lang::Zh,
             Language::En => Lang::En,
+            Language::Pt => Lang::Pt,
         }
     }
 

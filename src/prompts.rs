@@ -122,7 +122,7 @@ impl Case {
             open_task: cfg.live.open_task,
             memory: true,
             records: cfg.memory.keep_days > 0,
-            english: cfg.lang() == crate::config::Lang::En,
+            english: matches!(cfg.lang(), crate::config::Lang::En | crate::config::Lang::Pt),
             short_wait: true,
             wipe_step: true,
             // others with functions at hand call them whatever they are told, and make up names for them (tried with DeepSeek on 2026-12-30)

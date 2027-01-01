@@ -860,7 +860,7 @@ const login = (fresh, from) => {
   move({ page: "login", from: from || view.from, busy: true, wrong: "", switching: fresh });
 };
 const link = (side, who, from) => (who === "plan" ? login(false, from) : move({ page: who === "custom" ? "custom" : "key", side, who, from }));
-const langs = () => ({ id: "lang", name: "language", value: state.lang, options: [["zh", "中文"], ["en", "English"]] });
+const langs = () => ({ id: "lang", name: "language", value: state.lang, options: [["zh", "中文"], ["en", "English"], ["pt", "Português (BR)"]] });
 
 // Where the ball is on each page: how large, how far down its middle. 0: not there.
 // Which version this is, or that there is a newer one. Either way a press leads to where the newest one is.
@@ -1120,7 +1120,7 @@ function choose(id, value, words, mark) {
     state[id] = value;
     state.service[id] = "";
   }
-  say(id === "lang" ? (value === "zh" ? "中文" : "English") : words ? w(words) : "");
+  say(id === "lang" ? (value === "zh" ? "中文" : value === "pt" ? "Português (BR)" : "English") : words ? w(words) : "");
   fresh = mark || "";
   draw();
   fresh = "";

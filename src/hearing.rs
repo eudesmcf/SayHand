@@ -331,7 +331,11 @@ struct Sentence {
     text: &'static str,
 }
 
-const SENTENCES: [(Lang, &str, &str); 2] = [(Lang::Zh, "zh", "请帮我打开记事本"), (Lang::En, "en", "Please open the notepad")];
+const SENTENCES: [(Lang, &str, &str); 3] = [
+    (Lang::Zh, "zh", "请帮我打开记事本"),
+    (Lang::En, "en", "Please open the notepad"),
+    (Lang::Pt, "pt", "Por favor, abra o bloco de notas"),
+];
 
 /// Read aloud by Windows, in the language of the user if there is a voice for it.
 fn sentence(lang: Lang) -> Sentence {
@@ -379,7 +383,7 @@ fn same(said: &str, written: &str) -> bool {
 
 /// Whether this service can write down what is said, and how it wants to be asked. Nothing goes on after this future is dropped.
 pub async fn probe(http: &reqwest::Client, written: &str, model: &str, auth: Option<&Auth>) -> Result<Heard, Refusal> {
-    let lang = t(Lang::Zh, Lang::En);
+    let lang = crate::ui::current_lang();
     let s = tokio::task::spawn_blocking(move || sentence(lang)).await.map_err(|e| Refusal::Other(e.to_string()))?;
     tried(http, written, model, auth, &s).await
 }

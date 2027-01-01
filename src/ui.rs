@@ -102,10 +102,22 @@ pub enum Front {
 }
 
 static ENGLISH: AtomicBool = AtomicBool::new(false);
+static PORTUGUESE: AtomicBool = AtomicBool::new(false);
 
 /// The language of everything the interface says from now on.
 pub fn speak(lang: Lang) {
-    ENGLISH.store(lang == Lang::En, Ordering::Relaxed);
+    ENGLISH.store(lang != Lang::Zh, Ordering::Relaxed);
+    PORTUGUESE.store(lang == Lang::Pt, Ordering::Relaxed);
+}
+
+pub fn current_lang() -> Lang {
+    if PORTUGUESE.load(Ordering::Relaxed) {
+        Lang::Pt
+    } else if ENGLISH.load(Ordering::Relaxed) {
+        Lang::En
+    } else {
+        Lang::Zh
+    }
 }
 
 /// The one of the two that the user reads.
