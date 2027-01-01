@@ -564,6 +564,14 @@ impl Window {
                 }
                 self.changed();
             }
+            "wake_train" => {
+                launch_wake_train();
+                self.changed();
+            }
+            "wake_toggle" => {
+                toggle_wake_listener();
+                self.changed();
+            }
             "connect" => {
                 let (Some(who), Some(side), app, key) = (who, side, self.app.clone(), s("key").to_string()) else { return };
                 let mics = self.mics.clone().unwrap_or_default();
@@ -864,7 +872,91 @@ fn state_of(app: &App, mics: &[String]) -> Value {
     s["first"] = app.guiding().into();
     s["page"] = (*WANTED.lock().unwrap()).into();
     s["services"] = more(app, s["services"].take());
+    s["wake"] = json!({
+        "active": is_wake_running(),
+        "trained": wake_sample_count(),
+    });
     s
+}
+
+static WAKE_CHILD: Mutex<Option<std::process::Child>> = Mutex::new(None);
+
+fn wake_samples_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join(".sayhand").join("wake_samples"))
+}
+
+fn wake_sample_count() -> usize {
+    let Some(dir) = wake_samples_dir() else { return 0 };
+    std::fs::read_dir(dir)
+        .ok()
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok())
+        .filter(|e| {
+            let n = e.file_name().to_string_lossy().to_string();
+            n.starts_with("sample_") && n.ends_with(".npy")
+        })
+        .count()
+}
+
+fn wake_tools_dir() -> Option<std::path::PathBuf> {
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+        && dir.join("tools").join("wake_listener.py").exists()
+    {
+        return Some(dir.to_path_buf());
+    }
+    let repo = std::path::PathBuf::from(r"E:\Bibliotecas\Eudes\Downloads\Repo\SayHand");
+    repo.join("tools").join("wake_listener.py").exists().then_some(repo)
+}
+
+fn is_wake_running() -> bool {
+    let Ok(mut guard) = WAKE_CHILD.lock() else { return false };
+    if let Some(child) = guard.as_mut() {
+        match child.try_wait() {
+            Ok(None) => return true,
+            _ => *guard = None,
+        }
+    }
+    false
+}
+
+fn launch_wake_train() {
+    let Some(dir) = wake_tools_dir() else {
+        complain("Wake trainer not found (tools/wake_train.py)");
+        return;
+    };
+    let bat = dir.join("start-wake-train.bat");
+    let _ = std::process::Command::new("cmd")
+        .args(["/c", "start", "", &bat.to_string_lossy()])
+        .current_dir(&dir)
+        .spawn();
+}
+
+fn toggle_wake_listener() {
+    let Ok(mut guard) = WAKE_CHILD.lock() else { return };
+    if let Some(mut child) = guard.take() {
+        let _ = child.kill();
+        let _ = child.wait();
+        return;
+    }
+    if wake_sample_count() == 0 {
+        drop(guard);
+        launch_wake_train();
+        return;
+    }
+    let Some(dir) = wake_tools_dir() else {
+        complain("Wake listener not found (tools/wake_listener.py)");
+        return;
+    };
+    match std::process::Command::new("uv")
+        .args(["run", "--with", "sounddevice", "--with", "numpy", "--with", "scipy", "python", r"tools\wake_listener.py"])
+        .current_dir(&dir)
+        .spawn()
+    {
+        Ok(child) => *guard = Some(child),
+        Err(e) => complain(&format!("Failed to start wake listener: {e}")),
+    }
 }
 
 fn services(app: &App) -> Value {
